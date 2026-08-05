@@ -1,0 +1,39 @@
+[2026-07-23 13:11] image 1 aşağıdaki bölümde seçili olan bir label var ise görüntü içerisinde seçilen label belirli olacak. sadece seçili olanın üstüne lable ismi ve numarası yazacak. diğerleri opacity si düşük ve yazısız olacak. html ux oluştur.
+[2026-07-24 14:34] -Labelların yanında label türü ile ilgili bounding box küçük görsel image  olacak
+
+-viewer üst panelde label butonu koyulacak label tıklandığında aktif görünecek.
+
+-bounnding box ve point butonları kaldırılacak panelden label atamalı olarak kullanılyor çünkü.
+
+-label aktifken sol tuş sadece çizim yaapCAK kullanıcı ben bu aktifken windowng yapmak isatiyorum diyorsa window butonuna basacak  sol tuşa windoving atanmş olacak  yaknlaştrma sağ tuş sürekli aktif orta tuşa basma pan yapacak scroll slice arası geçiş aktif olacak.
+
+-label modu kapalyken butun tollar aktif  böyle bir değilştirmemiz olacak hazırlarısın
+[2026-07-24 15:51] <ide_opened_file>The user opened the file c:\Users\kubra\Documents\tasks\hlabel\mockups\label-selection-ux.html in the IDE. This may or may not be related to the current task.</ide_opened_file>
+linke nasıl gidebilirim
+[2026-07-24 15:52] labelların üzerinde isim yazmayacak image olacak bounding box imajı gibi
+[2026-07-24 15:55] yapsana
+[2026-07-24 16:00] hayır böyle değil label adı solda yazıcak sağında küçük br bimage olacak sadece
+[2026-07-24 16:02] görüntü uzerinde neden işaretleme yapamıyorum
+[2026-07-27 14:34] çizilen kutu kalıcı olsun bide kutucukların üzerinde label adı yazıcak alttaki listeye tıkladığımzda hangi label ıı seçtiysek o label üzerinde isim yazacak
+[2026-07-27 15:29] fare tüşu atama yönetimide yapamazmısın
+[2026-07-27 15:47] label silmeyide eklermisin paneldede silme gözüksün alttaki görüntü üzerindede silme olsun
+[2026-07-27 16:05] <ide_opened_file>The user opened the file c:\Users\kubra\Documents\tasks\hlabel\mockups\label-selection-ux.html in the IDE. This may or may not be related to the current task.</ide_opened_file>
+bu dosyaları export alabilirmiyim ben
+[2026-07-27 16:06] neden iki adet html var bu arada
+[2026-07-27 16:07] en güncel  hangisiyse o kalsın diğerini silebilirsin bütün özelliklerimizin olduğu
+[2026-07-28 00:19] <ide_opened_file>The user opened the file c:\Users\kubra\Documents\tasks\hlabel\mockups\label-mode-ux.html in the IDE. This may or may not be related to the current task.</ide_opened_file>
+ben web uzerinden açtım ama task içerisine kpyacağım linki nasl çalışır olur bu link birine kopyaladım ve yolladım ancak çalışmadı
+[2026-07-28 12:29] hangisi daha kolay yapılır
+[2026-07-29 09:19] nasıl indiricez bbilgisayara sen indirirmisin taska koyucam
+[2026-07-29 09:24] bbu indirdiğinde sadece link var başkasaı bilgisayarnda açabilecekmi
+[2026-07-29 09:24] hangi taska koydun
+[2026-07-29 09:25] hangi taska koydun sen
+[2026-07-29 09:26] taskı alan kişininn ne yapması lazım klasör için
+[2026-07-29 09:26] açılır ama değilmi diğer gereksinimler olmadan
+[2026-07-29 11:06] bird eşey ekleyelim bak şidmi label a tkladğmzda soldan viewer ekranı label ne renkse o çerçeve içerisine alıyor
+[2026-07-29 11:42] tamam bak viewer a getirişssin label soldan seçilince labellama aktifleşiyor doru davranış renk geliyor ağğsğıda daha önce loluşturulmuş labellara tıklayınca  labellamada çıkması gerekiyor anladnmı o olmamış viewer hala renkli kalıyor
+[2026-07-29 11:52] olmamış ama
+[2026-07-29 12:04] tamam renk değiştirmede skıntı yokk  aşşağıda yaptıgımız label lara tıkladığıızda label moddan çıkacak ve label renkleri viewerdan kalkacak
+[2026-07-29 12:37] sen indirdinmi sen indir aynı yere
+[2026-07-29 14:22] bir kez label yaptıktan sonra labellama  modu direkt kapansın bu şekilde düzenleyelim
+[2026-07-29 16:01] bu yaptıgımız geliştirmeler için taskı doldurucam da ne yazalım

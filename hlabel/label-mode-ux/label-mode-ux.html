@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Label Modu & Fare Atamaları — hevi.ai Prototip</title>
+<style>
+  :root {
+    --bg-dark: #05080f;
+    --panel-navy: #0b1220;
+    --panel-navy-2: #0e1628;
+    --border-soft: #1e293b;
+    --text-main: #e2e8f0;
+    --text-dim: #64748b;
+    --accent-blue: #3b82f6;
+    --accent-green: #16a34a;
+
+    --c-pneumothorax: #94a3b8;
+    --c-lungopacity: #eab308;
+    --c-pleuraleffusion: #d926a9;
+    --c-fracture: #b8b332;
+    --c-edema: #6366f1;
+    --c-atelectasis: #a21caf;
+
+    --dim-opacity: 0.13;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-dark);
+    color: var(--text-main);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+    font-size: 14px;
+  }
+
+  /* ══ SOL KENAR: Etiket Grupları ══════════════════ */
+  .sidebar {
+    width: 250px;
+    flex-shrink: 0;
+    background: var(--panel-navy);
+    border-right: 1px solid var(--border-soft);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .brand {
+    padding: 16px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    color: #7dd3fc;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .section-title {
+    display: flex; align-items: center; gap: 8px;
+    padding: 14px 16px 6px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .8px;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  .group-name { padding: 2px 16px 10px; font-size: 12px; color: var(--accent-blue); font-weight: 700; letter-spacing:.5px; }
+
+  /* Label adı solda, sağında küçük görsel */
+  .label-list { padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .label-item {
+    --lc: #94a3b8;
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--lc) 22%, #0b1220);
+    border: 1px solid color-mix(in srgb, var(--lc) 55%, transparent);
+    color: #fff; font-weight: 600;
+    cursor: pointer; user-select: none;
+    transition: transform .12s, box-shadow .2s, background .2s;
+  }
+  .label-item:hover { transform: translateX(2px); background: color-mix(in srgb, var(--lc) 34%, #0b1220); }
+  .label-item.active {
+    background: color-mix(in srgb, var(--lc) 45%, #0b1220);
+    box-shadow: 0 0 0 1.5px var(--lc), 0 0 14px color-mix(in srgb, var(--lc) 55%, transparent);
+  }
+  .label-item .name { flex: 1; }
+  /* Sağdaki küçük görsel */
+  .label-item .thumb-box {
+    width: 34px; height: 26px; flex-shrink: 0;
+    border-radius: 5px; overflow: hidden;
+    border: 1px solid rgba(0,0,0,.4);
+  }
+  .thumb-box svg.thumb { width: 100%; height: 100%; display: block; }
+
+  /* ══ ANA BÖLÜM ══════════════════════════════════ */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  /* Toolbar */
+  .toolbar {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 16px;
+    background: var(--panel-navy);
+    border-bottom: 1px solid var(--border-soft);
+    flex-shrink: 0;
+  }
+  .tool {
+    position: relative;
+    min-width: 40px; height: 40px; padding: 0 10px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    border-radius: 8px;
+    border: 1px solid var(--border-soft);
+    background: var(--panel-navy-2);
+    color: var(--text-dim);
+    cursor: pointer; user-select: none;
+    font-size: 13px; font-weight: 600;
+    transition: all .18s;
+  }
+  .tool svg { width: 18px; height: 18px; }
+  .tool:hover:not(.disabled) { color: var(--text-main); border-color: #334155; }
+  .tool.active { background: var(--accent-blue); color: #fff; border-color: var(--accent-blue); }
+  .tool.disabled { opacity: .3; cursor: not-allowed; }
+
+  /* Label toggle butonu — vurgulu */
+  .tool.label-btn { border-color: #334155; }
+  .tool.label-btn.active {
+    background: var(--accent-green); border-color: var(--accent-green);
+    box-shadow: 0 0 14px rgba(22,163,74,.55);
+  }
+  .divider { width: 1px; height: 26px; background: var(--border-soft); margin: 0 4px; }
+
+  .toolbar .mode-status { margin-left: auto; font-size: 12.5px; color: var(--text-dim); }
+  .toolbar .mode-status b { color: var(--accent-green); }
+
+  /* Küçük "sadece label modunda" etiketi butonun altında */
+  .tool .fixed-badge {
+    position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%);
+    font-size: 8.5px; font-weight: 700; letter-spacing: .3px;
+    padding: 1px 5px; border-radius: 999px; white-space: nowrap;
+    background: #1e293b; color: #94a3b8; border: 1px solid #334155;
+  }
+
+  /* Viewer */
+  .viewer { position: relative; flex: 1; min-height: 0; background: #000; display: flex; align-items: center; justify-content: center; }
+  .series-tag {
+    position: absolute; top: 14px; left: 16px;
+    background: var(--accent-blue); color: #fff; font-size: 12.5px; font-weight: 600;
+    padding: 6px 12px; border-radius: 8px; z-index: 5;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .series-tag .dot { width: 7px; height: 7px; border-radius: 50%; background: #bfdbfe; }
+  svg#canvas { height: 100%; max-width: 100%; display: block; }
+  .viewer.label-cursor svg#canvas { cursor: crosshair; }
+
+  /* ── Fare atamaları overlay ── */
+  .mousemap {
+    position: absolute; top: 14px; right: 16px; z-index: 6;
+    width: 268px;
+    background: rgba(11,18,32,.92);
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    padding: 12px 14px;
+    backdrop-filter: blur(4px);
+  }
+  .mousemap h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--text-dim); margin-bottom: 10px; }
+  .mmrow { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+  .mmrow .mouse-ic { width: 22px; flex-shrink: 0; color: #cbd5e1; }
+  .mmrow .mmlabel { font-size: 11px; color: var(--text-dim); width: 52px; flex-shrink: 0; }
+  .mmrow .mmval {
+    font-size: 12px; font-weight: 700; flex: 1;
+    padding: 3px 8px; border-radius: 6px;
+    background: #0e1628; border: 1px solid var(--border-soft);
+  }
+  .mmval.draw   { color: #4ade80; border-color: rgba(74,222,128,.4); }
+  .mmval.window { color: #7dd3fc; border-color: rgba(125,211,252,.4); }
+  .mmval.zoom   { color: #fbbf24; border-color: rgba(251,191,36,.4); }
+  .mmval.pan    { color: #c084fc; border-color: rgba(192,132,252,.4); }
+  .mmval.slice  { color: #f472b6; border-color: rgba(244,114,182,.4); }
+  .mmval.muted  { color: var(--text-dim); }
+
+  /* Düzenlenebilir atama dropdown'ları */
+  .mm-edit-hint { font-size: 9px; color: #475569; font-weight: 500; text-transform: none; letter-spacing: 0; }
+  .mmsel {
+    flex: 1; min-width: 0;
+    font-size: 12px; font-weight: 700; font-family: inherit;
+    padding: 4px 8px; border-radius: 6px;
+    background: #0e1628; color: #e2e8f0;
+    border: 1px solid var(--border-soft);
+    cursor: pointer; outline: none;
+    transition: border-color .15s, color .15s;
+  }
+  .mmsel:hover { border-color: #334155; }
+  .mmsel:focus { border-color: var(--accent-blue); }
+  .mmsel.draw   { color: #4ade80; border-color: rgba(74,222,128,.5); }
+  .mmsel.window { color: #7dd3fc; border-color: rgba(125,211,252,.5); }
+  .mmsel.zoom   { color: #fbbf24; border-color: rgba(251,191,36,.5); }
+  .mmsel.pan    { color: #c084fc; border-color: rgba(192,132,252,.5); }
+  .mmsel.slice  { color: #f472b6; border-color: rgba(244,114,182,.5); }
+  .mmsel.length { color: #38bdf8; border-color: rgba(56,189,248,.5); }
+  .mmsel.none   { color: var(--text-dim); }
+  .mmsel option { background: #0e1628; color: #e2e8f0; }
+  .mm-reset {
+    margin-top: 8px; width: 100%;
+    font-size: 11px; font-weight: 600; font-family: inherit;
+    padding: 5px; border-radius: 6px;
+    background: transparent; color: var(--text-dim);
+    border: 1px solid var(--border-soft); cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .mm-reset:hover { color: var(--text-main); border-color: #334155; }
+
+  /* Slice göstergesi */
+  .slice-ind {
+    position: absolute; bottom: 12px; left: 16px; z-index: 5;
+    font-size: 12px; font-weight: 700; color: #f9a8d4;
+    background: rgba(11,18,32,.85); border: 1px solid rgba(244,114,182,.3);
+    padding: 5px 12px; border-radius: 8px; pointer-events: none;
+  }
+
+  .hint {
+    position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%);
+    font-size: 12px; color: var(--text-dim);
+    background: rgba(11,18,32,.85); border: 1px solid var(--border-soft);
+    padding: 6px 16px; border-radius: 999px; z-index: 5; pointer-events: none;
+    max-width: 80%; text-align: center;
+  }
+
+  /* Anotasyon stilleri (önceki prototipten) */
+  .ann { cursor: pointer; transition: opacity .28s ease; }
+  .ann .shape { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+  .ann .tag { opacity: 0; pointer-events: none; transition: opacity .22s ease .05s; }
+  .ann .tag text { font-size: 15px; font-weight: 700; fill: #0b1220; }
+  svg.has-selection .ann:not(.selected) { opacity: var(--dim-opacity); }
+  .ann.selected .shape { stroke-width: 3.5; filter: drop-shadow(0 0 7px currentColor) drop-shadow(0 0 14px currentColor); }
+  .ann.selected .tag { opacity: 1; }
+  /* Görüntü üzerindeki silme butonu — sadece seçili anotasyonda */
+  .ann .del-btn { display: none; cursor: pointer; }
+  .ann.selected .del-btn { display: block; pointer-events: auto; }
+  .ann .del-btn circle { transition: fill .15s; }
+  .ann .del-btn:hover circle { fill: #dc2626; }
+  .del-x { fill: #fff; font-size: 14px; font-weight: 700; pointer-events: none; }
+
+  /* Kaydedilen anotasyonlar */
+  .saved-panel { flex-shrink: 0; background: var(--panel-navy); border-top: 1px solid var(--border-soft); padding: 12px 16px 16px; }
+  .saved-panel h3 { font-size: 13px; font-weight: 600; color: var(--text-dim); margin-bottom: 10px; }
+  .saved-panel h3 span { color: var(--text-main); }
+  .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+  /* Ad solda, küçük görsel sağda */
+  .chip {
+    --chip-color: #94a3b8;
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 6px 8px 6px 14px; font-size: 13px; font-weight: 600; color: #fff;
+    background: color-mix(in srgb, var(--chip-color) 28%, #0b1220);
+    border: 1.5px solid var(--chip-color); border-radius: 8px;
+    cursor: pointer; user-select: none;
+    transition: transform .15s, box-shadow .2s, background .2s, opacity .25s;
+  }
+  .chip .thumb-box {
+    width: 30px; height: 23px; flex-shrink: 0;
+    border-radius: 4px; overflow: hidden; border: 1px solid rgba(0,0,0,.4);
+  }
+  .chip .thumb-box svg.thumb { width: 100%; height: 100%; display: block; }
+  .chip:hover { transform: translateY(-1px); }
+  .chip.selected { background: var(--chip-color); color: #0b1220; box-shadow: 0 0 0 2px #0b1220, 0 0 0 4px var(--chip-color); }
+  .chips.has-selection .chip:not(.selected) { opacity: .45; }
+  /* Chip silme butonu */
+  .chip-del {
+    display: grid; place-items: center;
+    width: 18px; height: 18px; flex-shrink: 0;
+    border-radius: 50%; font-size: 11px; font-weight: 700; line-height: 1;
+    color: #fca5a5; background: rgba(239,68,68,.14);
+    transition: background .15s, color .15s, transform .15s;
+  }
+  .chip-del:hover { background: #ef4444; color: #fff; transform: scale(1.12); }
+  .chip.selected .chip-del { color: #7f1d1d; background: rgba(127,29,29,.25); }
+  .chip.selected .chip-del:hover { background: #b91c1c; color: #fff; }
+
+  /* Label modunda viewer çerçevesi — aktif label'ın rengiyle parlar */
+  .viewer { border: 3px solid transparent; transition: border-color .25s, box-shadow .25s; }
+  .viewer.label-active {
+    border-color: var(--active-lc, #4ade80);
+    box-shadow: 0 0 22px color-mix(in srgb, var(--active-lc, #4ade80) 50%, transparent) inset;
+  }
+  /* Aktif label adı rozeti — çerçevenin üstünde */
+  .viewer-frame-tag {
+    position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+    z-index: 7;
+    font-size: 12.5px; font-weight: 700;
+    padding: 5px 14px; border-radius: 999px;
+    color: #0b1220;
+    background: var(--active-lc, #4ade80);
+    box-shadow: 0 2px 10px rgba(0,0,0,.4);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+  <!-- ══ SOL: Etiket Grupları ══ -->
+  <aside class="sidebar">
+    <div class="brand">hevi·ai</div>
+    <div class="section-title">▤ Etiket Grupları</div>
+    <div class="group-name">CHESTXR</div>
+    <div class="label-list" id="labelList"></div>
+  </aside>
+
+  <!-- ══ ANA ══ -->
+  <div class="main">
+    <!-- Toolbar -->
+    <div class="toolbar" id="toolbar">
+      <div class="tool label-btn" id="labelToggle" data-tip="Label modu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41 13.42 20.6a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82Z"/><circle cx="7" cy="7" r="1.5" fill="currentColor"/></svg>
+        <span>Label</span>
+      </div>
+      <div class="divider"></div>
+      <div class="tool" data-tool="window" title="Window Level">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></svg>
+        <span class="lbl">Window</span>
+      </div>
+      <div class="tool" data-tool="zoom" title="Zoom">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/></svg>
+        <span class="lbl">Zoom</span>
+      </div>
+      <div class="tool" data-tool="pan" title="Pan">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+        <span class="lbl">Pan</span>
+      </div>
+      <div class="tool" data-tool="length" title="Length">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21 21 3M6 9l3 3M10 5l3 3M14 13l3 3"/></svg>
+        <span class="lbl">Length</span>
+      </div>
+      <div class="divider"></div>
+      <div class="tool" data-tool="reset" title="Reset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      </div>
+
+      <div class="mode-status" id="modeStatus"></div>
+    </div>
+
+    <!-- Viewer -->
+    <div class="viewer" id="viewer">
+      <div class="series-tag">W033 Pediatrik Akciger p.a. <span>(1)</span><span class="dot"></span></div>
+      <div class="viewer-frame-tag" id="frameTag" style="display:none"></div>
+
+      <!-- Fare atamaları — düzenlenebilir -->
+      <div class="mousemap">
+        <h4>Fare Atamaları <span class="mm-edit-hint">özelleştirilebilir</span></h4>
+        <div class="mmrow">
+          <span class="mouse-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 2v7"/><rect x="6" y="2" width="6" height="8" rx="6" fill="currentColor" opacity=".9" stroke="none"/></svg></span>
+          <span class="mmlabel">Sol Tuş</span>
+          <select class="mmsel" data-btn="left"></select>
+        </div>
+        <div class="mmrow">
+          <span class="mouse-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="2" width="12" height="20" rx="6"/><rect x="11" y="4" width="2" height="6" rx="1" fill="currentColor" stroke="none"/></svg></span>
+          <span class="mmlabel">Orta Tuş</span>
+          <select class="mmsel" data-btn="middle"></select>
+        </div>
+        <div class="mmrow">
+          <span class="mouse-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 2v7"/><rect x="12" y="2" width="6" height="8" rx="6" fill="currentColor" opacity=".9" stroke="none"/></svg></span>
+          <span class="mmlabel">Sağ Tuş</span>
+          <select class="mmsel" data-btn="right"></select>
+        </div>
+        <div class="mmrow">
+          <span class="mouse-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M9 12h6M12 9v6" opacity=".7"/></svg></span>
+          <span class="mmlabel">Scroll</span>
+          <select class="mmsel" data-btn="scroll"></select>
+        </div>
+        <button class="mm-reset" id="mmReset">↺ Varsayılana dön</button>
+      </div>
+
+      <svg id="canvas" viewBox="0 0 1100 780" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="torso" cx="50%" cy="45%" r="65%">
+            <stop offset="0%" stop-color="#c8c8c8"/><stop offset="55%" stop-color="#8a8a8a"/><stop offset="100%" stop-color="#1a1a1a"/>
+          </radialGradient>
+          <radialGradient id="lung" cx="50%" cy="45%" r="60%">
+            <stop offset="0%" stop-color="#3d3d3d"/><stop offset="100%" stop-color="#6f6f6f"/>
+          </radialGradient>
+          <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6"/></filter>
+        </defs>
+        <g id="viewport">
+          <g id="xray">
+            <rect width="1100" height="780" fill="#000"/>
+            <ellipse cx="550" cy="420" rx="330" ry="390" fill="url(#torso)" filter="url(#soft)"/>
+            <rect x="520" y="60" width="60" height="660" fill="#b5b5b5" opacity=".55" filter="url(#soft)"/>
+            <path d="M395 190 Q300 330 320 520 Q340 640 450 660 Q500 620 495 460 Q492 300 470 210 Q430 170 395 190Z" fill="url(#lung)" opacity=".9" filter="url(#soft)"/>
+            <path d="M705 190 Q800 330 780 520 Q760 640 650 660 Q600 620 605 460 Q608 300 630 210 Q670 170 705 190Z" fill="url(#lung)" opacity=".9" filter="url(#soft)"/>
+            <g stroke="#cfcfcf" stroke-width="7" fill="none" opacity=".28" filter="url(#soft)">
+              <path d="M330 220 Q550 160 770 220"/><path d="M310 290 Q550 225 790 290"/><path d="M300 360 Q550 295 800 360"/>
+              <path d="M300 430 Q550 365 800 430"/><path d="M305 500 Q550 435 795 500"/><path d="M315 570 Q550 505 785 570"/>
+            </g>
+            <text x="150" y="420" fill="#fff" font-size="42" font-weight="600">R</text>
+          </g>
+          <g id="annotations"></g>
+          <rect id="liveDraw" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-dasharray="6 4" vector-effect="non-scaling-stroke" style="display:none"/>
+        </g>
+      </svg>
+
+      <!-- Slice göstergesi -->
+      <div class="slice-ind" id="sliceInd">Slice 1 / 20</div>
+      <div class="hint" id="hintText"></div>
+    </div>
+
+    <!-- Kaydedilen anotasyonlar -->
+    <div class="saved-panel">
+      <h3>Kaydedilen Anotasyonlar <span id="annCount"></span></h3>
+      <div class="chips" id="chips"></div>
+    </div>
+  </div>
+
+<script>
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  const TYPE_NAME = { bbox: "Bounding Box", point: "Point", freehand: "Freehand" };
+
+  // Bounding-box "imajı" üretici: röntgen benzeri koyu zemin + o renkte anotasyon şekli.
+  // İsim yazısı YOK — label görsel olarak temsil edilir.
+  function thumb(color, tool) {
+    const bg = `
+      <rect width="80" height="60" fill="#0a0d14"/>
+      <ellipse cx="40" cy="32" rx="26" ry="28" fill="#2b2f38"/>
+      <g stroke="#454b57" stroke-width="2" fill="none" opacity=".7">
+        <path d="M20 24 Q40 18 60 24"/><path d="M18 34 Q40 28 62 34"/><path d="M20 44 Q40 38 60 44"/>
+      </g>`;
+    let mark;
+    if (tool === "point") {
+      mark = `<g stroke="${color}" stroke-width="2.5" fill="none">
+                <circle cx="40" cy="30" r="4" fill="${color}"/>
+                <path d="M40 18v7M40 35v7M28 30h7M45 30h7"/></g>`;
+    } else if (tool === "freehand") {
+      mark = `<path d="M24 38 C26 24 36 22 42 30 S56 42 56 30 52 20 46 22"
+                    fill="none" stroke="${color}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    } else { // bbox — köşe tutamaçlı bounding box
+      mark = `<rect x="24" y="18" width="34" height="26" fill="none" stroke="${color}" stroke-width="3"/>
+              <g fill="${color}">
+                <rect x="21" y="15" width="6" height="6"/><rect x="55" y="15" width="6" height="6"/>
+                <rect x="21" y="41" width="6" height="6"/><rect x="55" y="41" width="6" height="6"/></g>`;
+    }
+    return `<svg class="thumb" viewBox="0 0 80 60" xmlns="http://www.w3.org/2000/svg">${bg}${mark}</svg>`;
+  }
+
+  // Etiket türleri (şekil tipi ile)
+  const LABEL_TYPES = [
+    { name: "Fracture",         color: "#b8b332", tool: "bbox" },
+    { name: "Pneumothorax",     color: "#94a3b8", tool: "bbox" },
+    { name: "Pleural Effusion", color: "#d926a9", tool: "bbox" },
+    { name: "Edema",            color: "#6366f1", tool: "point" },
+    { name: "Atelectasis",      color: "#a21caf", tool: "freehand" },
+    { name: "Lung Opacity",     color: "#eab308", tool: "bbox" },
+  ];
+  const colorOf = n => (LABEL_TYPES.find(l => l.name === n) || {}).color || "#94a3b8";
+  const toolOf  = n => (LABEL_TYPES.find(l => l.name === n) || {}).tool  || "bbox";
+
+  const ANNOTATIONS = [
+    { id:"pneu-1", label:"Pneumothorax", num:1, shape:"circle", cx:340, cy:255, r:16 },
+    { id:"pneu-2", label:"Pneumothorax", num:2, shape:"circle", cx:775, cy:185, r:16 },
+    { id:"lung-1", label:"Lung Opacity", num:1, shape:"rect", x:410, y:275, w:85, h:85 },
+    { id:"lung-2", label:"Lung Opacity", num:2, shape:"circle", cx:385, cy:430, r:13 },
+    { id:"lung-3", label:"Lung Opacity", num:3, shape:"circle", cx:560, cy:470, r:13 },
+    { id:"lung-4", label:"Lung Opacity", num:4, shape:"circle", cx:665, cy:435, r:13 },
+    { id:"pleu-1", label:"Pleural Effusion", num:null, shape:"rect", x:505, y:140, w:72, h:62 },
+    { id:"frac-1", label:"Fracture", num:1, shape:"circle", cx:730, cy:300, r:12 },
+    { id:"frac-2", label:"Fracture", num:2, shape:"rect", x:320, y:545, w:55, h:44 },
+  ];
+  const displayName = a => a.num !== null ? `${a.label} (#${a.num})` : a.label;
+
+  // ── Atanabilir işlevler ──
+  const ACTIONS = {
+    draw:   "✎ Çizim",
+    window: "◐ Window Level",
+    zoom:   "🔍 Zoom",
+    pan:    "✥ Pan",
+    slice:  "⇅ Slice geçişi",
+    length: "📏 Length",
+    none:   "— Yok",
+  };
+  // Varsayılan fare atamaları (label moduna göre)
+  const DEFAULTS = {
+    on:  { left:"draw",   middle:"pan", right:"zoom", scroll:"slice" },
+    off: { left:"window", middle:"pan", right:"zoom", scroll:"slice" },
+  };
+
+  // ── Durum ──
+  const state = {
+    labelMode: false,
+    activeLabel: null,     // çizim için seçili etiket türü
+    focusedLabel: null,    // viewer çerçevesinin gösterdiği label (en son odaklanan)
+    selectedId: null,
+    bindings: { ...DEFAULTS.off },   // kullanıcı özelleştirebilir
+  };
+
+  // ── Görüntü viewport'u (pan/zoom/window) ──
+  const TOTAL_SLICES = 20;
+  const vp = { scale: 1, tx: 0, ty: 0, brightness: 1, contrast: 1, slice: 1 };
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  // ── DOM ──
+  const labelListEl = document.getElementById("labelList");
+  const toolbar     = document.getElementById("toolbar");
+  const labelToggle = document.getElementById("labelToggle");
+  const viewer      = document.getElementById("viewer");
+  const canvas      = document.getElementById("canvas");
+  const viewportEl  = document.getElementById("viewport");
+  const xrayEl      = document.getElementById("xray");
+  const annLayer    = document.getElementById("annotations");
+  const chipsEl     = document.getElementById("chips");
+
+  // ── Viewport uygula (pan/zoom + window level) ──
+  function applyViewport() {
+    viewportEl.setAttribute("transform",
+      `translate(${vp.tx} ${vp.ty}) translate(550 390) scale(${vp.scale}) translate(-550 -390)`);
+    xrayEl.style.filter = `brightness(${vp.brightness}) contrast(${vp.contrast})`;
+    document.getElementById("sliceInd").textContent = `Slice ${vp.slice} / ${TOTAL_SLICES}`;
+  }
+
+  // ── Atama dropdown'larını doldur ──
+  const selEls = {};
+  document.querySelectorAll(".mmsel").forEach(sel => {
+    const btn = sel.dataset.btn;
+    selEls[btn] = sel;
+    // scroll için çizim/length/window/pan anlamsız → sadece zoom & slice sun
+    const opts = btn === "scroll" ? ["slice", "zoom", "none"]
+                                  : ["draw", "window", "zoom", "pan", "length", "none"];
+    sel.innerHTML = opts.map(a => `<option value="${a}">${ACTIONS[a]}</option>`).join("");
+    sel.addEventListener("change", () => { state.bindings[btn] = sel.value; render(); });
+  });
+  document.getElementById("mmReset").addEventListener("click", () => {
+    state.bindings = { ...(state.labelMode ? DEFAULTS.on : DEFAULTS.off) };
+    render();
+  });
+
+  // ── Etiket listesi ──
+  for (const lt of LABEL_TYPES) {
+    const item = document.createElement("div");
+    item.className = "label-item";
+    item.dataset.label = lt.name;
+    item.style.setProperty("--lc", lt.color);
+    item.title = `${lt.name} · ${TYPE_NAME[lt.tool]}`;
+    item.innerHTML = `<span class="name">${lt.name}</span>` +
+                     `<span class="thumb-box">${thumb(lt.color, lt.tool)}</span>`;
+    item.addEventListener("click", () => selectLabel(lt.name));
+    labelListEl.appendChild(item);
+  }
+
+  // ── Bir anotasyonu SVG'ye çiz (isim etiketi ile) ──
+  function createAnnEl(a) {
+    const color = colorOf(a.label);
+    const g = document.createElementNS(SVG_NS, "g");
+    g.classList.add("ann"); g.dataset.id = a.id; g.style.color = color;
+    let shapeEl, topX, topY;
+    if (a.shape === "rect") {
+      shapeEl = document.createElementNS(SVG_NS, "rect");
+      shapeEl.setAttribute("x", a.x); shapeEl.setAttribute("y", a.y);
+      shapeEl.setAttribute("width", a.w); shapeEl.setAttribute("height", a.h);
+      topX = a.x + a.w/2; topY = a.y;
+    } else {
+      shapeEl = document.createElementNS(SVG_NS, "circle");
+      shapeEl.setAttribute("cx", a.cx); shapeEl.setAttribute("cy", a.cy); shapeEl.setAttribute("r", a.r);
+      topX = a.cx; topY = a.cy - a.r;
+    }
+    shapeEl.classList.add("shape"); shapeEl.setAttribute("stroke", color);
+    const tag = document.createElementNS(SVG_NS, "g"); tag.classList.add("tag");
+    const tagText = document.createElementNS(SVG_NS, "text");
+    tagText.textContent = displayName(a); tagText.setAttribute("text-anchor", "middle");
+    const tagRect = document.createElementNS(SVG_NS, "rect"); tagRect.setAttribute("fill", color); tagRect.setAttribute("rx", 6);
+    tag.append(tagRect, tagText);
+    g.append(shapeEl, tag); annLayer.appendChild(g);
+
+    const bbox = tagText.getBBox(); const padX=10, padY=6, gap=12, halfW=bbox.width/2+padX;
+    let tx = Math.max(halfW+4, Math.min(1100-halfW-4, topX));
+    let ty = topY - gap - padY - bbox.height/2;
+    if (ty - bbox.height/2 - padY < 4) ty = topY + (a.h || a.r*2 || 0) + gap + padY + bbox.height/2;
+    tagText.setAttribute("x", tx); tagText.setAttribute("y", ty + bbox.height/2 - 3);
+    tagRect.setAttribute("x", tx-halfW); tagRect.setAttribute("y", ty-bbox.height/2-padY);
+    tagRect.setAttribute("width", halfW*2); tagRect.setAttribute("height", bbox.height+padY*2);
+
+    // Silme butonu (rozetin sağ üst köşesinde) — sadece seçiliyken görünür
+    const delBtn = document.createElementNS(SVG_NS, "g");
+    delBtn.classList.add("del-btn");
+    const dcx = tx + halfW + 4, dcy = ty - bbox.height/2 - padY;
+    const dCircle = document.createElementNS(SVG_NS, "circle");
+    dCircle.setAttribute("cx", dcx); dCircle.setAttribute("cy", dcy); dCircle.setAttribute("r", 11);
+    dCircle.setAttribute("fill", "#ef4444");
+    const dX = document.createElementNS(SVG_NS, "text");
+    dX.textContent = "✕"; dX.setAttribute("x", dcx); dX.setAttribute("y", dcy + 4);
+    dX.setAttribute("text-anchor", "middle"); dX.setAttribute("class", "del-x");
+    delBtn.append(dCircle, dX);
+    delBtn.addEventListener("click", e => { e.stopPropagation(); deleteAnn(a.id); });
+    tag.append(delBtn);
+
+    // Kutuya tıklayınca da o anotasyon seçilir (isim yazısı görünür)
+    g.addEventListener("click", e => { e.stopPropagation(); toggleSelect(a.id); });
+    return g;
+  }
+
+  // ── Bir anotasyonu sil (görüntü + liste) ──
+  function deleteAnn(id) {
+    const i = ANNOTATIONS.findIndex(a => a.id === id);
+    if (i === -1) return;
+    ANNOTATIONS.splice(i, 1);
+    annLayer.querySelector(`.ann[data-id="${id}"]`)?.remove();
+    chipsEl.querySelector(`.chip[data-id="${id}"]`)?.remove();
+    if (state.selectedId === id) { state.selectedId = null; state.focusedLabel = state.activeLabel; }
+    updateCount();
+    render();
+  }
+
+  // ── Bir chip oluştur (alt liste) ──
+  function createChip(a) {
+    const chip = document.createElement("button");
+    chip.className = "chip"; chip.dataset.id = a.id;
+    chip.style.setProperty("--chip-color", colorOf(a.label));
+    chip.title = displayName(a);
+    chip.innerHTML = `<span class="name">${displayName(a)}</span>` +
+                     `<span class="thumb-box">${thumb(colorOf(a.label), toolOf(a.label))}</span>` +
+                     `<span class="chip-del" title="Sil">✕</span>`;
+    // Alt listeden tıklayınca ilgili kutu seçilir → üzerinde isim yazar
+    chip.addEventListener("click", () => toggleSelect(a.id));
+    // Silme butonu
+    chip.querySelector(".chip-del").addEventListener("click", e => { e.stopPropagation(); deleteAnn(a.id); });
+    chipsEl.appendChild(chip);
+    updateCount();
+  }
+
+  function updateCount(){ document.getElementById("annCount").textContent = `(${ANNOTATIONS.length})`; }
+
+  // İlk örnek anotasyonları çiz
+  ANNOTATIONS.forEach(a => { createAnnEl(a); createChip(a); });
+
+  // ── Etkileşim ──
+  labelToggle.addEventListener("click", () => {
+    state.labelMode = !state.labelMode;
+    state.bindings = { ...(state.labelMode ? DEFAULTS.on : DEFAULTS.off) };
+    if (state.labelMode) {
+      if (!state.activeLabel) state.activeLabel = "Lung Opacity";
+      state.selectedId = null;
+    }
+    render();
+  });
+
+  // Toolbar tool butonları → sol tuş atamasını değiştirir (kısayol)
+  toolbar.querySelectorAll(".tool[data-tool]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const tool = btn.dataset.tool;
+      if (tool === "reset") { resetView(); return; }
+      // Window'a tekrar basınca çizime geri dön (label modunda)
+      if (tool === "window" && state.labelMode && state.bindings.left === "window") {
+        state.bindings.left = "draw";
+      } else {
+        state.bindings.left = tool;
+      }
+      render();
+    });
+  });
+
+  function selectLabel(name) {
+    if (!state.labelMode) { state.labelMode = true; state.bindings = { ...DEFAULTS.on }; }
+    state.activeLabel = name;
+    state.focusedLabel = name;             // çerçeve o label'a döner
+    state.bindings.left = "draw";
+    render();
+  }
+
+  function toggleSelect(id) {
+    state.selectedId = (state.selectedId === id) ? null : id;
+    if (state.selectedId) {
+      // Aşağıdan anotasyon seçince label modu kapanır, viewer çerçevesi/renk kalkar
+      state.labelMode = false;
+      state.focusedLabel = null;
+      state.bindings = { ...DEFAULTS.off };
+    }
+    render();
+  }
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { state.selectedId = null; render(); }
+  });
+
+  function resetView() {
+    vp.scale = 1; vp.tx = 0; vp.ty = 0; vp.brightness = 1; vp.contrast = 1;
+    applyViewport();
+    xrayEl.animate([{opacity:.4},{opacity:1}], {duration:300});
+  }
+
+  // ══ Fonksiyonel fare işlemleri (atamaya göre fare gerçekten iş yapar) ══
+  const btnName = b => b === 0 ? "left" : b === 1 ? "middle" : b === 2 ? "right" : null;
+  const nextNum = label => Math.max(0, ...ANNOTATIONS.filter(a => a.label === label && a.num != null).map(a => a.num)) + 1;
+  let idSeq = 0, drawing = null, manip = null, suppressClick = false;
+
+  // Sağ tık menüsünü kapat (sağ tuş atamaları çalışsın)
+  canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+  canvas.addEventListener("mousedown", e => {
+    const btn = btnName(e.button);
+    if (!btn) return;
+    const act = state.bindings[btn];
+
+    if (act === "draw") {
+      if (!state.labelMode) return;
+      e.preventDefault();
+      const p = toSvg(e); drawing = { x0: p.x, y0: p.y };
+      state.selectedId = null; render();       // çizerken önceki isim gizlensin
+      const box = document.getElementById("liveDraw");
+      box.setAttribute("stroke", colorOf(state.activeLabel));
+      box.setAttribute("x", p.x); box.setAttribute("y", p.y);
+      box.setAttribute("width", 0); box.setAttribute("height", 0);
+      box.style.display = "";
+    } else if (act === "window" || act === "zoom" || act === "pan") {
+      e.preventDefault();
+      manip = { act, x: e.clientX, y: e.clientY,
+                base: { scale: vp.scale, tx: vp.tx, ty: vp.ty, brightness: vp.brightness, contrast: vp.contrast } };
+      viewer.style.cursor = act === "pan" ? "grabbing" : act === "zoom" ? "ns-resize" : "crosshair";
+    } else if (btn === "middle") {
+      e.preventDefault(); // orta tuş otomatik-kaydırmayı engelle
+    }
+  });
+
+  window.addEventListener("mousemove", e => {
+    if (drawing) {
+      const p = toSvg(e); const box = document.getElementById("liveDraw");
+      box.setAttribute("x", Math.min(drawing.x0, p.x)); box.setAttribute("y", Math.min(drawing.y0, p.y));
+      box.setAttribute("width", Math.abs(p.x - drawing.x0)); box.setAttribute("height", Math.abs(p.y - drawing.y0));
+      return;
+    }
+    if (manip) {
+      const dx = e.clientX - manip.x, dy = e.clientY - manip.y;
+      if (manip.act === "pan") { vp.tx = manip.base.tx + dx; vp.ty = manip.base.ty + dy; }
+      else if (manip.act === "zoom") { vp.scale = clamp(manip.base.scale * (1 - dy / 250), 0.3, 6); }
+      else if (manip.act === "window") {
+        vp.brightness = clamp(manip.base.brightness + dx / 300, 0.2, 2.6);
+        vp.contrast   = clamp(manip.base.contrast   - dy / 300, 0.2, 3);
+      }
+      applyViewport();
+    }
+  });
+
+  window.addEventListener("mouseup", () => {
+    if (manip) { manip = null; viewer.style.cursor = ""; }
+    if (!drawing) return;
+    const box = document.getElementById("liveDraw");
+    const x = +box.getAttribute("x"), y = +box.getAttribute("y");
+    const w = +box.getAttribute("width"), h = +box.getAttribute("height");
+    box.style.display = "none"; drawing = null;
+    if (w < 10 || h < 10) return;              // çok küçük → yok say
+    const a = { id: `draw-${++idSeq}`, label: state.activeLabel, num: nextNum(state.activeLabel),
+                shape: "rect", x, y, w, h };
+    ANNOTATIONS.push(a);
+    createAnnEl(a); createChip(a);
+    state.selectedId = a.id; suppressClick = true;
+    render();
+  });
+
+  // Scroll → atamaya göre slice geçişi veya zoom
+  canvas.addEventListener("wheel", e => {
+    const act = state.bindings.scroll;
+    if (act === "none") return;
+    e.preventDefault();
+    if (act === "slice") {
+      vp.slice = clamp(vp.slice + (e.deltaY > 0 ? 1 : -1), 1, TOTAL_SLICES);
+      applyViewport();
+      const ind = document.getElementById("sliceInd");
+      ind.animate([{transform:"scale(1.15)"},{transform:"scale(1)"}], {duration:180});
+    } else if (act === "zoom") {
+      vp.scale = clamp(vp.scale * (e.deltaY > 0 ? 0.92 : 1.08), 0.3, 6);
+      applyViewport();
+    }
+  }, { passive: false });
+
+  // Çizimi bitiren mouseup'ın ürettiği click'i yut (yeni kutu seçili kalsın)
+  window.addEventListener("click", e => {
+    if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); }
+  }, true);
+
+  // Koordinatları viewport-yerel uzaya çevir (pan/zoom sonrası hizalı kalsın)
+  function toSvg(e){ const pt = canvas.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY;
+    return pt.matrixTransform(viewportEl.getScreenCTM().inverse()); }
+
+  // ── Render ──
+  const ACT_SHORT = { draw:"Çizim", window:"Window Level", zoom:"Zoom", pan:"Pan", slice:"Slice geçişi", length:"Length", none:"Yok" };
+
+  function render() {
+    labelToggle.classList.toggle("active", state.labelMode);
+    viewer.classList.toggle("label-cursor", state.bindings.left === "draw");
+
+    // Viewer çerçevesi — SADECE label modu (çizim) açıkken görünür.
+    // Alt panelden anotasyon seçince label modu kapanır → çerçeve/renk kalkar.
+    const showFrame = state.labelMode && (state.focusedLabel || state.activeLabel);
+    const focusedLabel = state.focusedLabel || state.activeLabel;
+    const activeColor = showFrame && focusedLabel ? colorOf(focusedLabel) : null;
+    if (activeColor) {
+      viewer.style.setProperty("--active-lc", activeColor);
+      viewer.classList.add("label-active");
+      const tag = document.getElementById("frameTag");
+      tag.style.background = activeColor;
+      tag.style.display = "";
+      tag.textContent = focusedLabel;
+    } else {
+      viewer.classList.remove("label-active");
+      document.getElementById("frameTag").style.display = "none";
+    }
+
+    // Etiket listesi aktif durumu
+    labelListEl.querySelectorAll(".label-item").forEach(it =>
+      it.classList.toggle("active", state.labelMode && state.bindings.left === "draw" && it.dataset.label === state.activeLabel));
+
+    // Toolbar: sol tuşa atanmış araç vurgulu
+    toolbar.querySelectorAll(".tool[data-tool]").forEach(btn => {
+      const tool = btn.dataset.tool;
+      if (tool === "reset") return;
+      btn.classList.toggle("active", state.bindings.left === tool);
+    });
+
+    // Atama dropdown'larını güncelle (değer + renk)
+    for (const btn in selEls) {
+      const val = state.bindings[btn];
+      selEls[btn].value = val;
+      selEls[btn].className = "mmsel " + val;
+    }
+
+    // Mod durumu metni
+    document.getElementById("modeStatus").innerHTML = state.labelMode
+      ? `Label modu: <b>AÇIK</b> — ${state.activeLabel}`
+      : `Label modu: <b style="color:#64748b">KAPALI</b> — tüm araçlar aktif`;
+
+    // Seçim
+    canvas.classList.toggle("has-selection", !!state.selectedId);
+    chipsEl.classList.toggle("has-selection", !!state.selectedId);
+    document.querySelectorAll(".ann").forEach(g => g.classList.toggle("selected", g.dataset.id === state.selectedId));
+    document.querySelectorAll(".chip").forEach(c => c.classList.toggle("selected", c.dataset.id === state.selectedId));
+
+    // İpucu — güncel atamalardan üret
+    const b = state.bindings;
+    const left = b.left === "draw" ? `Çizim (${state.activeLabel})` : ACT_SHORT[b.left];
+    document.getElementById("hintText").textContent =
+      `Sol: ${left} · Orta: ${ACT_SHORT[b.middle]} · Sağ: ${ACT_SHORT[b.right]} · Scroll: ${ACT_SHORT[b.scroll]} — atamaları sağ üstten değiştirebilirsin`;
+  }
+
+  applyViewport();
+  render();
+</script>
+</body>
+</html>
